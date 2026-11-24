@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
-  <rect width="400" height="260" fill="#fffdf5" stroke="#1d3b2a" stroke-width="4"/>
-  <text x="200" y="48" font-family="Georgia,serif" font-size="22" text-anchor="middle" fill="#1d3b2a">SAMPLE BIRTH CERTIFICATE</text>
-  <text x="200" y="76" font-family="sans-serif" font-size="13" text-anchor="middle" fill="#a12626">DUMMY DOCUMENT FOR DEMO ONLY</text>
-  <text x="30" y="125" font-family="sans-serif" font-size="14" fill="#333">Name: JUAN DELA CRUZ (FICTIONAL)</text>
-  <text x="30" y="150" font-family="sans-serif" font-size="14" fill="#333">Date of birth: 01 JAN 2000 (FICTIONAL)</text>
-  <text x="30" y="175" font-family="sans-serif" font-size="14" fill="#333">Registry no.: DUMMY-0000-1234</text>
-  <text x="200" y="235" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#666">Not a real document. Verification is simulated.</text>
-</svg>
