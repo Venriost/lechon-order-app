@@ -16,6 +16,7 @@ spring:
 
 supabase:
   url: ${SUPABASE_URL}
+  anon-key: ${SUPABASE_ANON_KEY}
   jwt-audience: authenticated
 
 lechon:

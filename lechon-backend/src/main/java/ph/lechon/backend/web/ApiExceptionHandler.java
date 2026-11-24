@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
+import ph.lechon.backend.common.AuthFailedException;
 import ph.lechon.backend.common.BadRequestException;
 import ph.lechon.backend.db.DbException;
 import ph.lechon.backend.db.DbMessages;
@@ -41,6 +42,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     ResponseEntity<Map<String, String>> handle(BadRequestException e) {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(AuthFailedException.class)
+    ResponseEntity<Map<String, String>> handle(AuthFailedException e) {
+        return body(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
     /** Bean Validation failures on request bodies, e.g. "delivery.city: must not be blank" */
