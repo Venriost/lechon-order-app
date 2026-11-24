@@ -40,4 +40,6 @@ data/
 *.mv.db
 *.trace.db
 
-config/
+/config/
+.DS_Store
+
