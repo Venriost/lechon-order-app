@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Lilita One", "Trebuchet MS", system-ui, sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-page: #EEF1E4;
+  --color-line: #D5DCC6;
+  --color-ink: #1D2B22;
+  --color-muted: #56655A;
+  --color-lacquer: #A8201A;
+  --color-lacquer-dark: #7F1612;
+  --color-gold: #F2B01E;
+  --color-gold-soft: #FBE7B0;
+  --color-leaf: #1F3B2D;
+  --color-leaf-soft: #E3E7DA;
+  --color-flag-red: #C62828;
+  --color-flag-green: #2E7D4F;
+  --color-flag-blue: #1E5AA8;
+  --color-flag-pink: #E4568A;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.01em; }
+  :focus-visible { outline: 3px solid var(--color-flag-blue); outline-offset: 2px; border-radius: 6px; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* One deliberate moment: the pennants sway once when the app loads. */
+@keyframes sway {
+  0% { transform: rotate(-2.5deg); }
+  100% { transform: rotate(0deg); }
+}
+.pennant { transform-origin: 50% 0; animation: sway 1.6s ease-out 1; }
