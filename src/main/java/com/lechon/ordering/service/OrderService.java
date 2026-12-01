@@ -29,6 +29,7 @@ public class OrderService {
     public static final BigDecimal DELIVERY_FEE = new BigDecimal("100.00");
     private static final int MIN_HOURS_BEFORE_DELIVERY = 48;
     private static final int MIN_HOURS_BEFORE_CANCELLATION = 24;
+    private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 64;
 
     private final OrderRepository orders;
     private final ProductRepository products;
@@ -54,8 +55,18 @@ public class OrderService {
      * transaction. Any failed rule rolls everything back.
      */
     @Transactional
-    public OrderResponse create(OrderRequest req) {
+    public OrderResponse create(OrderRequest req, String idempotencyKey) {
         UUID userId = currentUser.getAuthenticatedUser().getId();
+
+        // 0. Optional Idempotency-Key: a repeated request with the same key returns the order created the first
+        //    time instead of creating a duplicate (double click, retry after a lost response).
+        String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.trim();
+        if (key != null) {
+            if (key.length() > MAX_IDEMPOTENCY_KEY_LENGTH)
+                throw Errors.badRequest("Idempotency-Key must be at most " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
+            var existing = orders.findByUserIdAndIdempotencyKey(userId, key);
+            if (existing.isPresent()) return Mappers.order(existing.get());
+        }
 
         // 1. ID verification must be APPROVED (latest submission).
         boolean approved = verifications.findFirstByUserIdOrderBySubmittedAtDesc(userId)
@@ -88,7 +99,9 @@ public class OrderService {
 
             ProductVariant variant = null;
             BigDecimal unitPrice;
-            if (variants.existsByProductId(product.getId())) {
+            // Only ACTIVE variants make a variant mandatory. A product whose variants were all deactivated
+            // is ordered at its own price, which is what the customer-facing product page shows.
+            if (variants.existsByProductIdAndActiveTrue(product.getId())) {
                 if (ir.variantId() == null)
                     throw Errors.badRequest("Select a variant for product: " + product.getName());
                 variant = variants.findByIdAndProductId(ir.variantId(), product.getId())
@@ -98,7 +111,7 @@ public class OrderService {
                 unitPrice = variant.getPrice() != null ? variant.getPrice() : product.getPrice();
             } else {
                 if (ir.variantId() != null)
-                    throw Errors.badRequest("Product has no variants: " + product.getName());
+                    throw Errors.badRequest("Product has no available variants: " + product.getName());
                 unitPrice = product.getPrice();
             }
             if (unitPrice == null) throw Errors.badRequest("No price is configured for: " + product.getName());
@@ -142,6 +155,7 @@ public class OrderService {
         order.setDeliveryLongitude(address.getLongitude());
         order.setDeliveryInstructions(address.getDeliveryInstructions());
         order.setStatus(OrderStatus.PENDING);
+        order.setIdempotencyKey(key);
         order.addHistory(new OrderStatusHistory(null, OrderStatus.PENDING, user, Instant.now(clock)));
 
         Payment payment = new Payment();
@@ -201,6 +215,11 @@ public class OrderService {
     private void changeStatus(Order order, OrderStatus target, User actor) {
         order.addHistory(new OrderStatusHistory(order.getStatus(), target, actor, Instant.now(clock)));
         order.setStatus(target);
+        // Payments are simulated, so "refund" only records that a paid order was cancelled. No money moves.
+        if (target == OrderStatus.CANCELLED && order.getPayment() != null
+                && order.getPayment().getStatus() == PaymentStatus.PAID) {
+            order.getPayment().setStatus(PaymentStatus.REFUNDED);
+        }
     }
 
     private Order findOwned(UUID id) {

@@ -6,7 +6,7 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
 
   const toast = useCallback((message, tone = 'ok') => {
-    const id = crypto.randomUUID()
+    const id = Date.now() + Math.random()
     setToasts((t) => [...t, { id, message, tone }])
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500)
   }, [])

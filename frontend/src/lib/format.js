@@ -34,6 +34,9 @@ export function earliestDeliveryDate() {
   return d.toISOString().slice(0, 10)
 }
 
+// Must match the @Max on OrderItemRequest.quantity in the backend.
+export const MAX_QTY_PER_ITEM = 100
+
 export const ORDER_FLOW = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED']
 
 export const ORDER_LABEL = {

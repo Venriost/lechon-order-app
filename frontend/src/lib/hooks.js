@@ -39,3 +39,10 @@ export function useAction() {
 
   return { busy, error, run, clearError: () => setError(null) }
 }
+
+// If the current page becomes empty (for example after deleting its last item), go to the last page that has items.
+export function usePageClamp(data, page, setPage) {
+  useEffect(() => {
+    if (data && data.content.length === 0 && page > 0) setPage(Math.max(0, data.totalPages - 1))
+  }, [data, page, setPage])
+}

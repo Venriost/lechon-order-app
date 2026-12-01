@@ -55,6 +55,30 @@ class PaymentTests extends ApiTestSupport {
         post("/api/payments/mock", c.token(), Map.of("orderId", mock), 409);
     }
 
+    @Test void cancellingAPaidOrderMarksItsPaymentRefunded() throws Exception {
+        Customer c = approvedCustomer();
+
+        String online = placeOrder(c, "MOCK_ONLINE_PAYMENT", 72, 201, item(newProduct(), null, 1)).get("id").textValue();
+        post("/api/payments/mock", c.token(), Map.of("orderId", online), 200);
+        JsonNode cancelled = patch("/api/orders/" + online + "/cancel", c.token(), null, 200);
+        assertThat(cancelled.get("status").textValue()).isEqualTo("CANCELLED");
+        assertThat(cancelled.get("paymentStatus").textValue()).isEqualTo("REFUNDED");
+        assertThat(get("/api/payments/" + online, c.token(), 200).get("status").textValue()).isEqualTo("REFUNDED");
+
+        // An admin cancelling a paid cash-on-delivery order gets the same result.
+        String cod = placeOrder(c, "CASH_ON_DELIVERY", 72, 201, item(newProduct(), null, 1)).get("id").textValue();
+        patch("/api/admin/payments/" + cod + "/mark-paid", admin(), null, 200);
+        patch("/api/admin/orders/" + cod + "/status", admin(), Map.of("status", "CANCELLED"), 200);
+        assertThat(get("/api/orders/" + cod, c.token(), 200).get("paymentStatus").textValue()).isEqualTo("REFUNDED");
+
+        // Unpaid orders are left alone.
+        String unpaid = placeOrder(c, "CASH_ON_DELIVERY", 72, 201, item(newProduct(), null, 1)).get("id").textValue();
+        assertThat(patch("/api/orders/" + unpaid + "/cancel", c.token(), null, 200).get("paymentStatus").textValue()).isEqualTo("UNPAID");
+
+        // A refunded payment cannot be paid again.
+        post("/api/payments/mock", c.token(), Map.of("orderId", online), 409);
+    }
+
     @Test void adminCannotMarkMockPaymentsPaidManually() throws Exception {
         Customer c = approvedCustomer();
         String id = placeOrder(c, "MOCK_ONLINE_PAYMENT", 72, 201, item(newProduct(), null, 1)).get("id").textValue();

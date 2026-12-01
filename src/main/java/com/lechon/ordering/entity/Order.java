@@ -13,7 +13,8 @@ import org.hibernate.annotations.BatchSize;
 @Table(name = "orders", indexes = {
         @Index(name = "idx_orders_user_created", columnList = "user_id, created_at"),
         @Index(name = "idx_orders_status", columnList = "status"),
-        @Index(name = "idx_orders_source_address", columnList = "source_address_id")})
+        @Index(name = "idx_orders_source_address", columnList = "source_address_id"),
+        @Index(name = "uk_orders_user_idempotency", columnList = "user_id, idempotency_key", unique = true)})
 public class Order extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
@@ -48,6 +49,10 @@ public class Order extends BaseEntity {
 
     @Column(length = 500)
     private String deliveryInstructions;
+
+    /** Optional client-supplied key that makes order creation safe to repeat. Unique per customer when set. */
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
@@ -94,6 +99,8 @@ public class Order extends BaseEntity {
     public void setDeliveryLongitude(BigDecimal deliveryLongitude) { this.deliveryLongitude = deliveryLongitude; }
     public String getDeliveryInstructions() { return deliveryInstructions; }
     public void setDeliveryInstructions(String deliveryInstructions) { this.deliveryInstructions = deliveryInstructions; }
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
     public BigDecimal getDeliveryFee() { return deliveryFee; }

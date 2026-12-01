@@ -18,6 +18,11 @@ export function setToken(token) {
   try { token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
 }
 
+// crypto.randomUUID only exists on https or localhost, so fall back when the site is opened over plain http.
+export function newIdempotencyKey() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 let onUnauthorized = () => {}
 export function setUnauthorizedHandler(fn) { onUnauthorized = fn }
 
@@ -30,8 +35,8 @@ function toQuery(params) {
   return s ? `?${s}` : ''
 }
 
-async function request(method, path, { body, params, auth = true } = {}) {
-  const headers = {}
+async function request(method, path, { body, params, auth = true, headers: extraHeaders } = {}) {
+  const headers = { ...extraHeaders }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = getToken()
   if (auth && token) headers.Authorization = `Bearer ${token}`

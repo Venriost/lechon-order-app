@@ -259,6 +259,63 @@ class OrderTests extends ApiTestSupport {
         assertThat(get("/api/orders/" + id, c.token(), 200).get("delivery").get("address").textValue()).isEqualTo("1 Test Street, Manila");
     }
 
+    // ---- edge cases ----
+
+    @Test void productWhoseVariantsAreAllDeactivatedIsOrderedAtItsOwnPrice() throws Exception {
+        Customer c = approvedCustomer();
+        String prod = product(category(unique("Cat"), null), unique("P"), "120.00");
+        String small = variant(prod, "Small", "50.00");
+        delete("/api/admin/products/" + prod + "/variants/" + small, admin(), 204);
+        // The customer-facing product page now shows no variants, so the order must work without one.
+        JsonNode order = placeOrder(c, "CASH_ON_DELIVERY", 72, 201, item(prod, null, 1));
+        assertMoney(order.get("subtotal"), "120.00");
+        // Asking for the deactivated variant is still rejected.
+        placeOrder(c, "CASH_ON_DELIVERY", 72, 400, item(prod, small, 1));
+    }
+
+    @Test void quantityIsLimitedToOneHundredPerItem() throws Exception {
+        Customer c = approvedCustomer();
+        String prod = product(category(unique("Cat"), null), unique("P"), "1.00");
+        placeOrder(c, "CASH_ON_DELIVERY", 72, 400, item(prod, null, 101));
+        placeOrder(c, "CASH_ON_DELIVERY", 72, 400, item(prod, null, 2147483647));
+        placeOrder(c, "CASH_ON_DELIVERY", 72, 201, item(prod, null, 100));
+    }
+
+    @Test void repeatingAnOrderWithTheSameIdempotencyKeyDoesNotCreateADuplicate() throws Exception {
+        Customer c = approvedCustomer();
+        String prod = product(category(unique("Cat"), null), unique("P"), "10.00");
+        Map<String, Object> body = orderBody(savedAddress(c.token()), "CASH_ON_DELIVERY", 72, List.of(item(prod, null, 1)));
+        String key = unique("key");
+        String first = createWithKey(c, body, key, 201).get("id").textValue();
+        String second = createWithKey(c, body, key, 201).get("id").textValue();
+        assertThat(second).isEqualTo(first);
+        assertThat(get("/api/orders", c.token(), 200).get("totalElements").longValue()).isEqualTo(1);
+
+        // A different key is a different order, and no key keeps the old behaviour.
+        assertThat(createWithKey(c, body, unique("key"), 201).get("id").textValue()).isNotEqualTo(first);
+        assertThat(get("/api/orders", c.token(), 200).get("totalElements").longValue()).isEqualTo(2);
+        post("/api/orders", c.token(), body, 201);
+        assertThat(get("/api/orders", c.token(), 200).get("totalElements").longValue()).isEqualTo(3);
+
+        // Keys belong to one customer. Another customer reusing the key gets their own order.
+        Customer other = approvedCustomer();
+        Map<String, Object> otherBody = orderBody(savedAddress(other.token()), "CASH_ON_DELIVERY", 72, List.of(item(prod, null, 1)));
+        assertThat(createWithKey(other, otherBody, key, 201).get("id").textValue()).isNotEqualTo(first);
+
+        createWithKey(c, body, "x".repeat(65), 400);
+    }
+
+    private JsonNode createWithKey(Customer c, Map<String, Object> body, String key, int expectedStatus) throws Exception {
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/orders")
+                        .header("Authorization", "Bearer " + c.token())
+                        .header("Idempotency-Key", key)
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(body)))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(expectedStatus);
+        return json.readTree(response.getContentAsString());
+    }
+
     /** Moves an order's delivery to N hours from now, directly in the database. */
     private void moveDelivery(String orderId, long hoursAhead) {
         Order order = orderRepository.findById(java.util.UUID.fromString(orderId)).orElseThrow();

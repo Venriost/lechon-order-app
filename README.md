@@ -47,7 +47,7 @@ Swagger UI: http://localhost:8080/docs. Log in with `POST /api/auth/login`, clic
 - Prices come from the database; line subtotals, subtotal and total are computed server-side. Delivery fee is PHP 100.00 once per order.
 - Delivery date + time are Asia/Manila local values and must be at least 48 hours ahead of the server clock.
 - Per-category unit cap via `maxUnitsPerOrder` (5 for Lechon), summed across variants and products of that category, per order.
-- Customer cancellation: only `PENDING`/`CONFIRMED`, and only if at least 24 hours remain (409 otherwise). No refund logic.
+- Customer cancellation: only `PENDING`/`CONFIRMED`, and only if at least 24 hours remain (409 otherwise). If the order was already `PAID`, its payment becomes `REFUNDED` (simulated, no money moves). An admin cancelling a paid order does the same.
 - Order items store product name, variant name, unit price and line subtotal; orders store a full delivery-address snapshot.
 - Payments: `CASH_ON_DELIVERY` starts `UNPAID`; `MOCK_ONLINE_PAYMENT` starts `PENDING` and is resolved by `POST /api/payments/mock`
   (`outcome` SUCCESS or FAILURE, default SUCCESS). Admins mark COD payments paid at `PATCH /api/admin/payments/{orderId}/mark-paid`.
@@ -67,13 +67,16 @@ Swagger UI: http://localhost:8080/docs. Log in with `POST /api/auth/login`, clic
 - **"Active" means available** for categories, products and variants (one flag each). Inactive items are hidden from customers and cannot be ordered.
   A product whose category is inactive is also hidden and unorderable.
 - Product `price` is optional when the product is sold via variants; a variant without its own price uses the product price.
-  A product with any variant must be ordered with a variant.
+  A product with any active variant must be ordered with a variant.
 - Added admin read endpoints `GET /api/admin/categories[/{id}]` and `GET /api/admin/products[/{id}]` so admins can see inactive records.
   Update requests accept an optional `active` field to reactivate.
 - Saved addresses can be deleted unless an order using them is still in progress (409). Orders keep their own snapshot either way.
-- `PaymentStatus` includes `UNPAID` (chosen for COD) in addition to PENDING, PAID, FAILED, REFUNDED. REFUNDED is a value only; nothing sets it.
+- `PaymentStatus` includes `UNPAID` (chosen for COD) in addition to PENDING, PAID, FAILED, REFUNDED. `REFUNDED` is set when a `PAID` order is cancelled.
 - The mock payment endpoint lets the caller choose SUCCESS or FAILURE so both outcomes can be tested in Swagger.
-- No idempotency key, notifications, inventory, opening hours or time slots (not in the spec).
+- Quantity is 1 to 100 per item (`@Max` on `OrderItemRequest`), so a typo cannot create a huge order.
+- `POST /api/orders` accepts an optional `Idempotency-Key` header (max 64 characters). Repeating a request with the same key returns the original order instead of creating a duplicate. Keys are per customer.
+- Only active variants make a variant mandatory. A product whose variants were all deactivated is ordered at its own price.
+- No notifications, inventory, opening hours or time slots (not in the spec).
 - Customer profile has first and last name only (no phone number in the spec).
 
 ## Tests

@@ -11,6 +11,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     List<ProductVariant> findByProductIdAndActiveTrueOrderByNameAsc(UUID productId);
     Optional<ProductVariant> findByIdAndProductId(UUID id, UUID productId);
     boolean existsByProductId(UUID productId);
+    boolean existsByProductIdAndActiveTrue(UUID productId);
     boolean existsByProductIdAndNameIgnoreCase(UUID productId, String name);
     boolean existsByProductIdAndNameIgnoreCaseAndIdNot(UUID productId, String name, UUID id);
 }

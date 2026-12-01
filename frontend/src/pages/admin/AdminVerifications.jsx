@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
-import { useAction, useFetch } from '../../lib/hooks'
+import { useAction, useFetch, usePageClamp } from '../../lib/hooks'
 import { useToast } from '../../context/ToastContext'
 import { VERIFICATION_LABEL, dateTime } from '../../lib/format'
 import { Badge, Button, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pagination, Table, inputCls, verificationTone } from '../../components/ui'
@@ -13,6 +13,8 @@ export default function AdminVerifications() {
     () => api.get('/api/admin/identity-verifications', { status, page, size: 15, sort: 'submittedAt', direction: 'desc' }),
     [status, page],
   )
+
+  usePageClamp(data, page, setPage)
 
   return (
     <>

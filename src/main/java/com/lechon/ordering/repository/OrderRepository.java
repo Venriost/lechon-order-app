@@ -13,5 +13,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findByUserId(UUID userId, Pageable pageable);
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);
+    Optional<Order> findByUserIdAndIdempotencyKey(UUID userId, String idempotencyKey);
     boolean existsBySourceAddressIdAndStatusNotIn(UUID sourceAddressId, Collection<OrderStatus> statuses);
 }

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useCart } from '../../context/CartContext'
 import { useFetch } from '../../lib/hooks'
-import { money } from '../../lib/format'
+import { MAX_QTY_PER_ITEM, money } from '../../lib/format'
 import { Button, Card, Empty, PageHeader } from '../../components/ui'
 
 export default function Cart() {
@@ -46,7 +46,7 @@ export default function Cart() {
                 <div className="flex items-center gap-2" role="group" aria-label={`Quantity of ${l.name}`}>
                   <Button variant="outline" size="sm" aria-label="Decrease quantity" onClick={() => cart.setQuantity(l.key, l.quantity - 1)}>−</Button>
                   <span className="w-8 text-center font-bold">{l.quantity}</span>
-                  <Button variant="outline" size="sm" aria-label="Increase quantity" disabled={atCap} onClick={() => cart.setQuantity(l.key, l.quantity + 1)}>+</Button>
+                  <Button variant="outline" size="sm" aria-label="Increase quantity" disabled={atCap || l.quantity >= MAX_QTY_PER_ITEM} onClick={() => cart.setQuantity(l.key, l.quantity + 1)}>+</Button>
                   <Button variant="ghost" size="sm" onClick={() => cart.remove(l.key)}>Remove</Button>
                 </div>
               </li>

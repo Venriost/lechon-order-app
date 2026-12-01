@@ -26,8 +26,11 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Place an order",
-            description = "Requires an APPROVED ID verification. Prices, PHP 100 delivery fee and totals are calculated by the server. Delivery must be at least 48 hours ahead (Asia/Manila). Per-category unit caps (e.g. lechon) apply.")
-    public OrderResponse create(@Valid @RequestBody OrderRequest request) { return service.create(request); }
+            description = "Requires an APPROVED ID verification. Prices, PHP 100 delivery fee and totals are calculated by the server. Delivery must be at least 48 hours ahead (Asia/Manila). Per-category unit caps (e.g. lechon) apply. Quantity is 1 to 100 per item. Send an optional Idempotency-Key header (max 64 characters) so a repeated request returns the same order instead of creating a duplicate.")
+    public OrderResponse create(@Valid @RequestBody OrderRequest request,
+                                @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        return service.create(request, idempotencyKey);
+    }
 
     @GetMapping
     @Operation(summary = "List my orders", description = "Sort fields: createdAt, deliveryDate, status, total.")
@@ -41,6 +44,6 @@ public class OrderController {
     public OrderResponse get(@PathVariable UUID id) { return service.getOwn(id); }
 
     @PatchMapping("/{id}/cancel")
-    @Operation(summary = "Cancel my order", description = "Only PENDING/CONFIRMED orders, and only if at least 24 hours remain before delivery (409 otherwise). No refund is processed.")
+    @Operation(summary = "Cancel my order", description = "Only PENDING/CONFIRMED orders, and only if at least 24 hours remain before delivery (409 otherwise). If the order was already paid, its payment is marked REFUNDED (simulated; no money moves).")
     public OrderResponse cancel(@PathVariable UUID id) { return service.cancelOwn(id); }
 }

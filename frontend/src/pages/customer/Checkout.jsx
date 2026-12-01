@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../../lib/api'
+import { api, newIdempotencyKey } from '../../lib/api'
 import { useCart } from '../../context/CartContext'
 import { useAction, useFetch } from '../../lib/hooks'
 import { fetchMyVerification } from '../../lib/verification'
@@ -21,6 +21,8 @@ export default function Checkout() {
   const [date, setDate] = useState('')
   const [time, setTime] = useState('12:00')
   const [method, setMethod] = useState('CASH_ON_DELIVERY')
+  // Reused for every attempt on this page, so a double click or a retry cannot create a second order.
+  const [idempotencyKey] = useState(newIdempotencyKey)
 
   const saved = addresses.data?.content || []
   useEffect(() => {
@@ -58,7 +60,7 @@ export default function Checkout() {
         paymentMethod: method,
         items: cart.lines.map((l) => ({ productId: l.productId, ...(l.variantId ? { variantId: l.variantId } : {}), quantity: l.quantity })),
       }
-      const order = await api.post('/api/orders', body)
+      const order = await api.post('/api/orders', body, { headers: { 'Idempotency-Key': idempotencyKey } })
       cart.clear()
       navigate(`/orders/${order.id}`, { replace: true, state: { placed: true } })
     })

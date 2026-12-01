@@ -3,7 +3,7 @@ import { api } from '../../lib/api'
 import { useCart } from '../../context/CartContext'
 import { useToast } from '../../context/ToastContext'
 import { useFetch } from '../../lib/hooks'
-import { money } from '../../lib/format'
+import { MAX_QTY_PER_ITEM, money } from '../../lib/format'
 import { Button, ErrorBox, Loading, Modal } from '../../components/ui'
 import ProductImage from '../../components/ProductImage'
 
@@ -34,7 +34,9 @@ function Body({ product, categories, onClose }) {
   const cap = category?.maxUnitsPerOrder
   const inCart = cart.unitsInCategory(product.categoryId)
   const overCap = cap != null && inCart + qty > cap
-  const canAdd = !loading && !error && unitPrice != null && (!hasVariants || !!variant) && !overCap
+  const inLine = cart.lines.find((l) => l.key === `${product.id}:${variant?.id || ''}`)?.quantity || 0
+  const overMax = inLine + qty > MAX_QTY_PER_ITEM
+  const canAdd = !loading && !error && unitPrice != null && (!hasVariants || !!variant) && !overCap && !overMax
 
   const add = () => {
     cart.add({
@@ -87,12 +89,17 @@ function Body({ product, categories, onClose }) {
               <div className="flex items-center gap-2" role="group" aria-label="Quantity">
                 <Button variant="outline" size="sm" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1}>−</Button>
                 <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
-                <Button variant="outline" size="sm" aria-label="Increase quantity" onClick={() => setQty((q) => q + 1)}>+</Button>
+                <Button variant="outline" size="sm" aria-label="Increase quantity" onClick={() => setQty((q) => q + 1)} disabled={inLine + qty >= MAX_QTY_PER_ITEM}>+</Button>
               </div>
             </div>
             {cap != null && (
               <p className={`text-sm ${overCap ? 'font-bold text-lacquer' : 'text-muted'}`}>
                 {product.categoryName}: up to {cap} per order{inCart > 0 ? `. You already have ${inCart} in your cart.` : '.'}
+              </p>
+            )}
+            {overMax && (
+              <p className="text-sm font-bold text-lacquer">
+                An order can have at most {MAX_QTY_PER_ITEM} of one item{inLine > 0 ? `. You already have ${inLine} in your cart.` : '.'}
               </p>
             )}
             <Button size="lg" className="w-full" disabled={!canAdd} onClick={add}>Add to cart</Button>

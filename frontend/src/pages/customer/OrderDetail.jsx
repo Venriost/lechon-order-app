@@ -94,7 +94,7 @@ export default function OrderDetail() {
         {canCancel && (
           <Card>
             <h2 className="mb-1 text-xl">Cancel this order</h2>
-            <p className="mb-3 text-sm text-muted">You can cancel until 24 hours before delivery. No refund is processed.</p>
+            <p className="mb-3 text-sm text-muted">You can cancel until 24 hours before delivery. If you already paid, the payment is marked as refunded.</p>
             <Button variant="danger" onClick={() => { cancel.clearError(); setConfirming(true) }}>Cancel order</Button>
           </Card>
         )}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
-import { useAction, useFetch } from '../../lib/hooks'
+import { useAction, useFetch, usePageClamp } from '../../lib/hooks'
 import { useToast } from '../../context/ToastContext'
 import AddressForm, { addressPayload, addressToForm, emptyAddress, validateAddress } from '../../components/AddressForm'
 import { Button, ConfirmDialog, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination } from '../../components/ui'
@@ -12,6 +12,7 @@ export default function Addresses() {
     () => api.get('/api/addresses', { page, size: 10, sort: 'createdAt', direction: 'desc' }),
     [page],
   )
+  usePageClamp(data, page, setPage)
   const [editing, setEditing] = useState(null)   // null | 'new' | address
   const [form, setForm] = useState(emptyAddress)
   const [formError, setFormError] = useState('')
