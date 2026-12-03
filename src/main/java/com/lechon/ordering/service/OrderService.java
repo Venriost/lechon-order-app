@@ -39,15 +39,16 @@ public class OrderService {
     private final UserRepository users;
     private final AddressService addressService;
     private final FindAuthenticatedUser currentUser;
+    private final SettingsService settings;
     private final Clock clock;
 
     public OrderService(OrderRepository orders, ProductRepository products, ProductVariantRepository variants,
                         AddressRepository addresses, IdentityVerificationRepository verifications,
                         UserRepository users, AddressService addressService, FindAuthenticatedUser currentUser,
-                        Clock clock) {
+                        SettingsService settings, Clock clock) {
         this.orders = orders; this.products = products; this.variants = variants; this.addresses = addresses;
         this.verifications = verifications; this.users = users; this.addressService = addressService;
-        this.currentUser = currentUser; this.clock = clock;
+        this.currentUser = currentUser; this.settings = settings; this.clock = clock;
     }
 
     /**
@@ -79,6 +80,9 @@ public class OrderService {
         ZonedDateTime deliveryAt = ZonedDateTime.of(req.deliveryDate(), req.deliveryTime(), AppConfig.BUSINESS_ZONE);
         if (deliveryAt.isBefore(ZonedDateTime.now(clock).plusHours(MIN_HOURS_BEFORE_DELIVERY)))
             throw Errors.badRequest("Delivery must be scheduled at least " + MIN_HOURS_BEFORE_DELIVERY + " hours in advance");
+        int maxMonths = settings.maxAdvanceMonths();
+        if (deliveryAt.isAfter(ZonedDateTime.now(clock).plusMonths(maxMonths)))
+            throw Errors.badRequest("Delivery can be scheduled at most " + maxMonths + (maxMonths == 1 ? " month" : " months") + " in advance");
         Address address = req.addressId() != null
                 ? addresses.findByIdAndUserId(req.addressId(), userId).orElseThrow(() -> Errors.notFound("Address not found"))
                 : addressService.createEntity(req.newAddress());
@@ -140,6 +144,18 @@ public class OrderService {
             if (max != null && e.getValue() > max)
                 throw Errors.badRequest("An order can contain at most " + max + " units of " + c.getName()
                         + " (requested " + e.getValue() + ")");
+        }
+
+        // 4b. Per-customer daily cap for the delivery date, counting the customer's other non-cancelled orders.
+        for (Map.Entry<UUID, Long> e : unitsByCategory.entrySet()) {
+            ProductCategory c = categoriesSeen.get(e.getKey());
+            Integer maxPerDay = c.getMaxUnitsPerCustomerPerDay();
+            if (maxPerDay == null) continue;
+            long already = orders.unitsOfCategoryForDelivery(userId, req.deliveryDate(), c.getId());
+            if (already + e.getValue() > maxPerDay)
+                throw Errors.badRequest("You can order at most " + maxPerDay + " units of " + c.getName()
+                        + " per delivery date (you already have " + already + " for " + req.deliveryDate()
+                        + ", requested " + e.getValue() + ")");
         }
 
         // 5. Totals, delivery snapshot, status history, payment.

@@ -68,6 +68,7 @@ public class CategoryService {
         c.setName(name);
         c.setDescription(r.description());
         c.setMaxUnitsPerOrder(r.maxUnitsPerOrder());
+        c.setMaxUnitsPerCustomerPerDay(r.maxUnitsPerCustomerPerDay());
     }
 
     private ProductCategory find(UUID id) {

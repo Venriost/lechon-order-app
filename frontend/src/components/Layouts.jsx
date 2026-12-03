@@ -63,6 +63,7 @@ const adminNav = [
   ['/admin/products', 'Products'],
   ['/admin/categories', 'Categories'],
   ['/admin/customers', 'Customers'],
+  ['/admin/settings', 'Ordering limits'],
   ['/admin/account', 'Account'],
 ]
 

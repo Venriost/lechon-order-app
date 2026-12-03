@@ -34,6 +34,17 @@ export function earliestDeliveryDate() {
   return d.toISOString().slice(0, 10)
 }
 
+// Latest delivery date the form suggests: today in Manila + `months` calendar months (clamped to month end, like the server).
+// This is only a hint for the date picker. The server checks the real limit.
+export function latestDeliveryDate(months) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date())
+  const [y, m, day] = parts.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10)
+}
+
 // Must match the @Max on OrderItemRequest.quantity in the backend.
 export const MAX_QTY_PER_ITEM = 100
 

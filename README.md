@@ -47,6 +47,8 @@ Swagger UI: http://localhost:8080/docs. Log in with `POST /api/auth/login`, clic
 - Prices come from the database; line subtotals, subtotal and total are computed server-side. Delivery fee is PHP 100.00 once per order.
 - Delivery date + time are Asia/Manila local values and must be at least 48 hours ahead of the server clock.
 - Per-category unit cap via `maxUnitsPerOrder` (5 for Lechon), summed across variants and products of that category, per order.
+- Delivery can be booked at most `maxAdvanceMonths` calendar months ahead (default 3, admin-editable at `PUT /api/admin/settings`, readable by any signed-in user at `GET /api/settings`).
+- Optional per-category `maxUnitsPerCustomerPerDay`: units of that category one customer can have for the same delivery date across all their orders. Cancelled orders do not count. Set it on the Lechon category (e.g. 5) through the admin categories endpoints or the admin Categories page.
 - Customer cancellation: only `PENDING`/`CONFIRMED`, and only if at least 24 hours remain (409 otherwise). If the order was already `PAID`, its payment becomes `REFUNDED` (simulated, no money moves). An admin cancelling a paid order does the same.
 - Order items store product name, variant name, unit price and line subtotal; orders store a full delivery-address snapshot.
 - Payments: `CASH_ON_DELIVERY` starts `UNPAID`; `MOCK_ONLINE_PAYMENT` starts `PENDING` and is resolved by `POST /api/payments/mock`

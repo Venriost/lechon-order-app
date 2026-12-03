@@ -4,7 +4,7 @@ import { api, newIdempotencyKey } from '../../lib/api'
 import { useCart } from '../../context/CartContext'
 import { useAction, useFetch } from '../../lib/hooks'
 import { fetchMyVerification } from '../../lib/verification'
-import { PAYMENT_METHOD_LABEL, earliestDeliveryDate, money } from '../../lib/format'
+import { PAYMENT_METHOD_LABEL, earliestDeliveryDate, latestDeliveryDate, money } from '../../lib/format'
 import AddressForm, { addressPayload, emptyAddress, validateAddress } from '../../components/AddressForm'
 import { Button, Empty, ErrorBox, Field, Loading, PageHeader, inputCls } from '../../components/ui'
 
@@ -14,6 +14,8 @@ export default function Checkout() {
   const { busy, error, run } = useAction()
   const addresses = useFetch(() => api.get('/api/addresses', { size: 100, sort: 'createdAt', direction: 'desc' }), [])
   const verification = useFetch(fetchMyVerification, [])
+  const limits = useFetch(() => api.get('/api/settings'), [])
+  const maxMonths = limits.data?.maxAdvanceMonths
 
   const [addressId, setAddressId] = useState('')   // '' = use the new address form
   const [newAddress, setNewAddress] = useState(emptyAddress)
@@ -111,8 +113,8 @@ export default function Checkout() {
           <section className="rounded-2xl border border-line bg-white p-5">
             <h2 className="mb-3 text-xl">Delivery date and time</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Date" hint="Philippine time. At least 2 days from now." error={error?.fieldErrors?.deliveryDate}>
-                <input className={inputCls} type="date" min={earliestDeliveryDate()} value={date} onChange={(e) => setDate(e.target.value)} />
+              <Field label="Date" hint={`Philippine time. From 2 days up to ${maxMonths ?? 3} ${maxMonths === 1 ? 'month' : 'months'} from now.`} error={error?.fieldErrors?.deliveryDate}>
+                <input className={inputCls} type="date" min={earliestDeliveryDate()} max={maxMonths ? latestDeliveryDate(maxMonths) : undefined} value={date} onChange={(e) => setDate(e.target.value)} />
               </Field>
               <Field label="Time" error={error?.fieldErrors?.deliveryTime}>
                 <input className={inputCls} type="time" value={time} onChange={(e) => setTime(e.target.value)} />

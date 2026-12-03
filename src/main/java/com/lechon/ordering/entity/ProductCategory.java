@@ -17,6 +17,12 @@ public class ProductCategory extends BaseEntity {
     /** Optional cap on total units of this category in one order. Null means no cap. */
     private Integer maxUnitsPerOrder;
 
+    /**
+     * Optional cap on units of this category one customer can have for a single delivery date, across all of
+     * their orders (cancelled orders do not count). Null means no cap.
+     */
+    private Integer maxUnitsPerCustomerPerDay;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
@@ -25,4 +31,6 @@ public class ProductCategory extends BaseEntity {
     public void setActive(boolean active) { this.active = active; }
     public Integer getMaxUnitsPerOrder() { return maxUnitsPerOrder; }
     public void setMaxUnitsPerOrder(Integer maxUnitsPerOrder) { this.maxUnitsPerOrder = maxUnitsPerOrder; }
+    public Integer getMaxUnitsPerCustomerPerDay() { return maxUnitsPerCustomerPerDay; }
+    public void setMaxUnitsPerCustomerPerDay(Integer v) { this.maxUnitsPerCustomerPerDay = v; }
 }

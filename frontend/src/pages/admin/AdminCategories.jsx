@@ -4,7 +4,7 @@ import { useAction, useFetch } from '../../lib/hooks'
 import { useToast } from '../../context/ToastContext'
 import { Badge, Button, ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pagination, Table, inputCls } from '../../components/ui'
 
-const blank = { name: '', description: '', maxUnitsPerOrder: '', active: true }
+const blank = { name: '', description: '', maxUnitsPerOrder: '', maxUnitsPerCustomerPerDay: '', active: true }
 
 export default function AdminCategories() {
   const [page, setPage] = useState(0)
@@ -20,12 +20,13 @@ export default function AdminCategories() {
     name: f.name.trim(),
     description: f.description.trim() || null,
     maxUnitsPerOrder: f.maxUnitsPerOrder === '' ? null : Number(f.maxUnitsPerOrder),
+    maxUnitsPerCustomerPerDay: f.maxUnitsPerCustomerPerDay === '' ? null : Number(f.maxUnitsPerCustomerPerDay),
     active: f.active,
   })
 
   const openNew = () => { setForm(blank); save.clearError(); setEditing('new') }
   const openEdit = (c) => {
-    setForm({ name: c.name, description: c.description || '', maxUnitsPerOrder: c.maxUnitsPerOrder ?? '', active: c.active })
+    setForm({ name: c.name, description: c.description || '', maxUnitsPerOrder: c.maxUnitsPerOrder ?? '', maxUnitsPerCustomerPerDay: c.maxUnitsPerCustomerPerDay ?? '', active: c.active })
     save.clearError()
     setEditing(c)
   }
@@ -49,7 +50,8 @@ export default function AdminCategories() {
   })
 
   const reactivate = (c) => api.put(`/api/admin/categories/${c.id}`, {
-    name: c.name, description: c.description, maxUnitsPerOrder: c.maxUnitsPerOrder, active: true,
+    name: c.name, description: c.description, maxUnitsPerOrder: c.maxUnitsPerOrder,
+    maxUnitsPerCustomerPerDay: c.maxUnitsPerCustomerPerDay, active: true,
   }).then(() => { toast('Category reactivated'); reload() }).catch((e) => toast(e.message, 'error'))
 
   const fe = save.error?.fieldErrors || {}
@@ -60,11 +62,12 @@ export default function AdminCategories() {
       <ErrorBox error={error} onRetry={reload} />
       {data && data.content.length === 0 && <Empty title="No categories yet" action={<Button onClick={openNew}>Add a category</Button>}>Products must belong to a category.</Empty>}
       {data && data.content.length > 0 && (
-        <Table head={['Name', 'Max units per order', 'Status', '']}>
+        <Table head={['Name', 'Max units per order', 'Max per customer per day', 'Status', '']}>
           {data.content.map((c) => (
             <tr key={c.id}>
               <td className="px-4 py-3"><span className="block font-semibold">{c.name}</span><span className="text-muted">{c.description}</span></td>
               <td className="px-4 py-3">{c.maxUnitsPerOrder ?? 'No limit'}</td>
+              <td className="px-4 py-3">{c.maxUnitsPerCustomerPerDay ?? 'No limit'}</td>
               <td className="px-4 py-3"><Badge tone={c.active ? 'green' : 'grey'}>{c.active ? 'Active' : 'Inactive'}</Badge></td>
               <td className="px-4 py-3 text-right">
                 <div className="flex justify-end gap-2">
@@ -91,6 +94,9 @@ export default function AdminCategories() {
           </Field>
           <Field label="Max units per order (optional)" hint="For example 5 for lechon. Leave empty for no limit." error={fe.maxUnitsPerOrder}>
             <input className={inputCls} type="number" min={1} step={1} value={form.maxUnitsPerOrder} onChange={(e) => setForm({ ...form, maxUnitsPerOrder: e.target.value })} />
+          </Field>
+          <Field label="Max units per customer per delivery date (optional)" hint="Counts all of one customer's orders for the same date. Cancelled orders do not count. Leave empty for no limit." error={fe.maxUnitsPerCustomerPerDay}>
+            <input className={inputCls} type="number" min={1} step={1} value={form.maxUnitsPerCustomerPerDay} onChange={(e) => setForm({ ...form, maxUnitsPerCustomerPerDay: e.target.value })} />
           </Field>
           <label className="flex items-center gap-2 text-sm font-bold">
             <input type="checkbox" className="size-4 accent-lacquer" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />

@@ -15,7 +15,7 @@ public final class Mappers {
 
     public static CategoryResponse category(ProductCategory c) {
         return new CategoryResponse(c.getId(), c.getName(), c.getDescription(), c.isActive(),
-                c.getMaxUnitsPerOrder(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getMaxUnitsPerOrder(), c.getMaxUnitsPerCustomerPerDay(), c.getCreatedAt(), c.getUpdatedAt());
     }
 
     public static VariantResponse variant(ProductVariant v) {

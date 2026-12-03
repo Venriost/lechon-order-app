@@ -15,6 +15,7 @@ import AdminVerifications from './pages/admin/AdminVerifications'
 import AdminCategories from './pages/admin/AdminCategories'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminCustomers from './pages/admin/AdminCustomers'
+import AdminSettings from './pages/admin/AdminSettings'
 
 export default function App() {
   return (
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/admin/products" element={<AdminProducts />} />
           <Route path="/admin/categories" element={<AdminCategories />} />
           <Route path="/admin/customers" element={<AdminCustomers />} />
+          <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/account" element={<Account />} />
         </Route>
       </Route>

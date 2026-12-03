@@ -8,4 +8,5 @@ public record CategoryRequest(
         @NotBlank @Size(max = 100) String name,
         @Size(max = 500) String description,
         @Min(1) Integer maxUnitsPerOrder,
+        @Min(1) Integer maxUnitsPerCustomerPerDay,
         Boolean active) {}

@@ -35,7 +35,8 @@ public class AdminCategoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a category",
-            description = "maxUnitsPerOrder caps the total units of this category in one order (e.g. set 5 on the Lechon category). Leave empty for no cap. The cap is enforced only for categories where it is set.")
+            description = "maxUnitsPerOrder caps the total units of this category in one order (e.g. set 5 on the Lechon category). Leave empty for no cap. The cap is enforced only for categories where it is set. "
+                    + "maxUnitsPerCustomerPerDay caps the units of this category one customer can have for the same delivery date across all their orders (cancelled orders do not count). Leave empty for no cap.")
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) { return service.create(request); }
 
     @PutMapping("/{id}")
